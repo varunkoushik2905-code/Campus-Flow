@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFlow – Login</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+            surface: { 800:'#1e1b4b',900:'#0f0a2e',950:'#080520' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(30,27,75,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(99,102,241,0.15); }
+    .gradient-text { background: linear-gradient(135deg, #818cf8, #c084fc, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .bg-mesh { background-image: radial-gradient(at 20% 80%, rgba(99,102,241,0.15) 0, transparent 50%), radial-gradient(at 80% 20%, rgba(139,92,246,0.1) 0, transparent 50%), radial-gradient(at 50% 50%, rgba(244,114,182,0.05) 0, transparent 50%); }
+    input { background: rgba(30,27,75,0.8) !important; border: 1px solid rgba(99,102,241,0.2) !important; color: #e0e7ff !important; }
+    input:focus { border-color: #6366f1 !important; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+    input::placeholder { color: rgba(165,180,252,0.4) !important; }
+  </style>
+</head>
+<body class="bg-surface-950 text-brand-100 min-h-screen bg-mesh flex items-center justify-center p-4">
+
+  <div class="glass rounded-2xl p-8 w-full max-w-md">
+    <div class="text-center mb-8">
+      <h1 class="text-3xl font-black gradient-text tracking-tight mb-2">🎓 CampusFlow</h1>
+      <p class="text-sm text-brand-300/60">Welcome back! Please login to your account.</p>
+    </div>
+
+    <div id="errorMsg" class="hidden mb-4 p-3 bg-red-500/20 border border-red-500/50 rounded-xl text-red-400 text-sm text-center"></div>
+
+    <form id="loginForm" class="space-y-5">
+      <div>
+        <label class="text-xs text-brand-300 mb-1 block">Email Address</label>
+        <input type="email" id="email" required placeholder="student@college.edu" class="w-full px-4 py-3 rounded-xl text-sm">
+      </div>
+      <div>
+        <label class="text-xs text-brand-300 mb-1 block">Password</label>
+        <input type="password" id="password" required placeholder="••••••••" class="w-full px-4 py-3 rounded-xl text-sm">
+      </div>
+      
+      <button type="submit" class="w-full py-3 bg-gradient-to-r from-brand-500 to-purple-500 rounded-xl text-white font-bold hover:shadow-lg hover:shadow-brand-500/30 transition">
+        Sign In
+      </button>
+    </form>
+
+    <p class="mt-6 text-center text-sm text-brand-300/60">
+      Don't have an account? <a href="register.html" class="text-brand-400 hover:text-brand-300 font-semibold">Register here</a>
+    </p>
+  </div>
+
+  <script>
+    // Redirect to dashboard if already logged in
+    if (localStorage.getItem('cf_token')) {
+      window.location.href = 'index.html';
+    }
+
+    document.getElementById('loginForm').addEventListener('submit', async (e) => {
+      e.preventDefault();
+      const email = document.getElementById('email').value;
+      const password = document.getElementById('password').value;
+      const errorMsg = document.getElementById('errorMsg');
+
+      try {
+        const response = await fetch('http://localhost:3000/api/login', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, password })
+        });
+
+        const data = await response.json();
+
+        if (response.ok) {
+          // Store token and user data in localStorage
+          localStorage.setItem('cf_token', data.token);
+          localStorage.setItem('cf_user', JSON.stringify(data.student));
+          
+          // Redirect to dashboard
+          window.location.href = 'index.html';
+        } else {
+          errorMsg.textContent = data.error || 'Login failed.';
+          errorMsg.classList.remove('hidden');
+        }
+      } catch (err) {
+        errorMsg.textContent = 'Server error. Is the Node.js server running?';
+        errorMsg.classList.remove('hidden');
+      }
+    });
+  </script>
+</body>
+</html>

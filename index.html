@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CampusFlow – Smart College Life Dashboard</title>
+  <meta name="description" content="CampusFlow: A smart college dashboard for timetable, assignments, events, clubs, exams & campus coordination.">
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    // AUTH CHECK: Redirect to login if not authenticated
+    if (!localStorage.getItem('cf_token')) {
+      window.location.href = 'login.html';
+    }
+  </script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'sans-serif'] },
+          colors: {
+            brand: { 50:'#eef2ff',100:'#e0e7ff',200:'#c7d2fe',300:'#a5b4fc',400:'#818cf8',500:'#6366f1',600:'#4f46e5',700:'#4338ca',800:'#3730a3',900:'#312e81' },
+            surface: { 800:'#1e1b4b',900:'#0f0a2e',950:'#080520' }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    * { scrollbar-width: thin; scrollbar-color: #4f46e5 #1e1b4b; }
+    body { font-family: 'Inter', sans-serif; }
+    .glass { background: rgba(30,27,75,0.6); backdrop-filter: blur(16px); border: 1px solid rgba(99,102,241,0.15); }
+    .glass-light { background: rgba(99,102,241,0.08); backdrop-filter: blur(8px); border: 1px solid rgba(99,102,241,0.1); }
+    .nav-item { transition: all 0.3s ease; }
+    .nav-item:hover, .nav-item.active { background: linear-gradient(135deg, rgba(99,102,241,0.3), rgba(139,92,246,0.2)); color: #a5b4fc; }
+    .nav-item.active { border-right: 3px solid #818cf8; }
+    .card-hover { transition: all 0.3s ease; }
+    .card-hover:hover { transform: translateY(-4px); box-shadow: 0 12px 40px rgba(99,102,241,0.2); }
+    .page { display: none; animation: fadeIn 0.4s ease; }
+    .page.active { display: block; }
+    @keyframes fadeIn { from { opacity:0; transform:translateY(10px); } to { opacity:1; transform:translateY(0); } }
+    @keyframes pulse-glow { 0%,100% { box-shadow: 0 0 20px rgba(99,102,241,0.3); } 50% { box-shadow: 0 0 40px rgba(99,102,241,0.6); } }
+    .glow { animation: pulse-glow 3s infinite; }
+    .gradient-text { background: linear-gradient(135deg, #818cf8, #c084fc, #f472b6); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+    .bg-mesh { background-image: radial-gradient(at 20% 80%, rgba(99,102,241,0.15) 0, transparent 50%), radial-gradient(at 80% 20%, rgba(139,92,246,0.1) 0, transparent 50%), radial-gradient(at 50% 50%, rgba(244,114,182,0.05) 0, transparent 50%); }
+    .day-tab { transition: all 0.2s; }
+    .day-tab.active { background: linear-gradient(135deg,#6366f1,#8b5cf6); color: white; }
+    .status-pending { background: rgba(251,191,36,0.15); color: #fbbf24; }
+    .status-submitted { background: rgba(34,197,94,0.15); color: #22c55e; }
+    .status-overdue { background: rgba(239,68,68,0.15); color: #ef4444; }
+    input, textarea, select { background: rgba(30,27,75,0.8) !important; border: 1px solid rgba(99,102,241,0.2) !important; color: #e0e7ff !important; }
+    input:focus, textarea:focus, select:focus { border-color: #6366f1 !important; outline: none; box-shadow: 0 0 0 3px rgba(99,102,241,0.2); }
+    input::placeholder, textarea::placeholder { color: rgba(165,180,252,0.4) !important; }
+    .mobile-nav { display: none; }
+    @media (max-width: 768px) { .sidebar { display:none; } .mobile-nav { display:flex; } }
+  </style>
+</head>
+<body class="bg-surface-950 text-brand-100 min-h-screen bg-mesh">
+
+  <!-- ==================== SIDEBAR NAVIGATION ==================== -->
+  <aside class="sidebar fixed left-0 top-0 h-full w-64 glass z-50 flex flex-col" id="sidebar">
+    <!-- Logo -->
+    <div class="p-6 border-b border-brand-500/20">
+      <h1 class="text-2xl font-black gradient-text tracking-tight">🎓 CampusFlow</h1>
+      <p class="text-xs text-brand-300/50 mt-1">Smart College Dashboard</p>
+    </div>
+    <!-- Nav Items -->
+    <nav class="flex-1 py-4 space-y-1 px-3" id="sidebarNav">
+      <button class="nav-item active w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="dashboard" id="nav-dashboard">
+        <span class="text-lg">📊</span> Dashboard
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="timetable" id="nav-timetable">
+        <span class="text-lg">📅</span> Timetable
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="assignments" id="nav-assignments">
+        <span class="text-lg">📝</span> Assignments
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="events" id="nav-events">
+        <span class="text-lg">🎉</span> Events
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="clubs" id="nav-clubs">
+        <span class="text-lg">🏛️</span> Clubs
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="exams" id="nav-exams">
+        <span class="text-lg">📚</span> Exams
+      </button>
+      <button class="nav-item w-full flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium" data-page="campus" id="nav-campus">
+        <span class="text-lg">🏫</span> Campus Coord
+      </button>
+    </nav>
+    <!-- User Profile & Logout -->
+    <div class="p-4 border-t border-brand-500/20">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-full bg-gradient-to-br from-brand-500 to-purple-500 flex items-center justify-center font-bold text-white" id="userInitial">C</div>
+          <div>
+            <p class="text-sm font-semibold text-brand-200" id="userName">Student</p>
+            <p class="text-xs text-brand-400" id="userDetails">B.Tech • Sem 1</p>
+          </div>
+        </div>
+        <button onclick="logout()" class="p-2 text-brand-300 hover:text-red-400 transition" title="Logout">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path></svg>
+        </button>
+      </div>
+    </div>
+  </aside>
+
+  <!-- ==================== MOBILE BOTTOM NAV ==================== -->
+  <nav class="mobile-nav fixed bottom-0 left-0 right-0 glass z-50 justify-around py-2 px-1" id="mobileNav">
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item active" data-page="dashboard">📊<span>Home</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="timetable">📅<span>Time</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="assignments">📝<span>Tasks</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="events">🎉<span>Events</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="clubs">🏛️<span>Clubs</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="exams">📚<span>Exams</span></button>
+    <button class="flex flex-col items-center p-2 text-xs text-brand-300 rounded-lg nav-item" data-page="campus">🏫<span>Campus</span></button>
+  </nav>
+
+  <!-- ==================== MAIN CONTENT AREA ==================== -->
+  <main class="ml-0 md:ml-64 p-4 md:p-8 pb-24 md:pb-8 min-h-screen">
+
+    <!-- ===== PAGE 1: DASHBOARD ===== -->
+    <section class="page active" id="page-dashboard">
+      <!-- Header -->
+      <div class="mb-8">
+        <h2 class="text-3xl font-bold gradient-text">Good Evening, <span id="greetingName">Student</span> 👋</h2>
+        <p class="text-brand-300/60 mt-1">Here's your campus overview for today</p>
+      </div>
+      <!-- Stats Row -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8" id="dashboardStats">
+        <!-- JS fills these -->
+      </div>
+      <!-- Two Column: Today's Schedule + Quick Actions -->
+      <div class="grid lg:grid-cols-3 gap-6">
+        <!-- Today's Schedule -->
+        <div class="lg:col-span-2 glass rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">📅 Today's Schedule</h3>
+          <div id="todaySchedule" class="space-y-3"><!-- JS fills --></div>
+        </div>
+        <!-- Quick Actions + Upcoming -->
+        <div class="space-y-6">
+          <div class="glass rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-brand-200 mb-4">⚡ Quick Actions</h3>
+            <div class="space-y-2">
+              <button onclick="navigateTo('assignments')" class="w-full text-left px-4 py-3 rounded-xl glass-light card-hover text-sm text-brand-200 hover:text-white">➕ Add Assignment</button>
+              <button onclick="navigateTo('timetable')" class="w-full text-left px-4 py-3 rounded-xl glass-light card-hover text-sm text-brand-200 hover:text-white">📅 View Timetable</button>
+              <button onclick="navigateTo('exams')" class="w-full text-left px-4 py-3 rounded-xl glass-light card-hover text-sm text-brand-200 hover:text-white">📚 Exam Schedule</button>
+              <button onclick="navigateTo('campus')" class="w-full text-left px-4 py-3 rounded-xl glass-light card-hover text-sm text-brand-200 hover:text-white">🏫 Campus Directory</button>
+            </div>
+          </div>
+          <div class="glass rounded-2xl p-6">
+            <h3 class="text-lg font-bold text-brand-200 mb-4">🔔 Notifications</h3>
+            <div id="notificationsList" class="space-y-2 text-sm"><!-- JS fills --></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 2: TIMETABLE ===== -->
+    <section class="page" id="page-timetable">
+      <div class="flex flex-wrap items-center justify-between mb-6 gap-4">
+        <div>
+          <h2 class="text-3xl font-bold gradient-text">📅 Weekly Timetable</h2>
+          <p class="text-brand-300/60 mt-1">Your class schedule at a glance</p>
+        </div>
+        <button onclick="openModal('timetableModal')" class="px-5 py-2.5 bg-gradient-to-r from-brand-500 to-purple-500 rounded-xl text-white text-sm font-semibold hover:shadow-lg hover:shadow-brand-500/30 transition">+ Add Class</button>
+      </div>
+      <!-- Day Tabs -->
+      <div class="flex gap-2 mb-6 flex-wrap" id="dayTabs">
+        <button class="day-tab active px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Mon">Mon</button>
+        <button class="day-tab px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Tue">Tue</button>
+        <button class="day-tab px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Wed">Wed</button>
+        <button class="day-tab px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Thu">Thu</button>
+        <button class="day-tab px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Fri">Fri</button>
+        <button class="day-tab px-5 py-2 rounded-xl text-sm font-medium glass-light" data-day="Sat">Sat</button>
+      </div>
+      <!-- Schedule Grid -->
+      <div id="timetableGrid" class="space-y-3"><!-- JS fills --></div>
+    </section>
+
+    <!-- ===== PAGE 3: ASSIGNMENTS ===== -->
+    <section class="page" id="page-assignments">
+      <div class="flex flex-wrap items-center justify-between mb-6 gap-4">
+        <div>
+          <h2 class="text-3xl font-bold gradient-text">📝 Assignment Tracker</h2>
+          <p class="text-brand-300/60 mt-1">Track, manage, and submit your assignments</p>
+        </div>
+        <button onclick="openModal('assignmentModal')" class="px-5 py-2.5 bg-gradient-to-r from-brand-500 to-purple-500 rounded-xl text-white text-sm font-semibold hover:shadow-lg hover:shadow-brand-500/30 transition">+ New Assignment</button>
+      </div>
+      <!-- Filter Tabs -->
+      <div class="flex gap-2 mb-6 flex-wrap" id="assignmentFilters">
+        <button class="day-tab active px-4 py-2 rounded-xl text-sm font-medium glass-light" data-filter="all">All</button>
+        <button class="day-tab px-4 py-2 rounded-xl text-sm font-medium glass-light" data-filter="pending">⏳ Pending</button>
+        <button class="day-tab px-4 py-2 rounded-xl text-sm font-medium glass-light" data-filter="submitted">✅ Submitted</button>
+        <button class="day-tab px-4 py-2 rounded-xl text-sm font-medium glass-light" data-filter="overdue">🔴 Overdue</button>
+      </div>
+      <div id="assignmentsList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-4"><!-- JS fills --></div>
+    </section>
+
+    <!-- ===== PAGE 4: EVENTS ===== -->
+    <section class="page" id="page-events">
+      <div class="mb-6">
+        <h2 class="text-3xl font-bold gradient-text">🎉 College Events</h2>
+        <p class="text-brand-300/60 mt-1">Upcoming and past events across campus</p>
+      </div>
+      <div id="eventsList" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5"><!-- JS fills --></div>
+    </section>
+
+    <!-- ===== PAGE 5: CLUBS ===== -->
+    <section class="page" id="page-clubs">
+      <div class="mb-6">
+        <h2 class="text-3xl font-bold gradient-text">🏛️ Clubs & Announcements</h2>
+        <p class="text-brand-300/60 mt-1">Join clubs and stay updated with announcements</p>
+      </div>
+      <div class="grid lg:grid-cols-3 gap-6">
+        <div class="lg:col-span-1">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">Active Clubs</h3>
+          <div id="clubsList" class="space-y-3"><!-- JS fills --></div>
+        </div>
+        <div class="lg:col-span-2">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">📢 Latest Announcements</h3>
+          <div id="announcementsList" class="space-y-4"><!-- JS fills --></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 6: EXAMS ===== -->
+    <section class="page" id="page-exams">
+      <div class="mb-6">
+        <h2 class="text-3xl font-bold gradient-text">📚 Exam Schedule & Reminders</h2>
+        <p class="text-brand-300/60 mt-1">Countdown to your exams with study tips</p>
+      </div>
+      <!-- Countdown Cards -->
+      <div id="examCountdowns" class="grid md:grid-cols-2 lg:grid-cols-3 gap-5 mb-8"><!-- JS fills --></div>
+      <!-- Full Schedule Table -->
+      <div class="glass rounded-2xl p-6 overflow-x-auto">
+        <h3 class="text-lg font-bold text-brand-200 mb-4">📋 Full Exam Timetable</h3>
+        <table class="w-full text-sm text-left">
+          <thead><tr class="border-b border-brand-500/20 text-brand-300">
+            <th class="py-3 px-4">Subject</th><th class="py-3 px-4">Date</th><th class="py-3 px-4">Time</th><th class="py-3 px-4">Room</th><th class="py-3 px-4">Type</th>
+          </tr></thead>
+          <tbody id="examTableBody"><!-- JS fills --></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ===== PAGE 7: CAMPUS COORDINATION ===== -->
+    <section class="page" id="page-campus">
+      <div class="mb-6">
+        <h2 class="text-3xl font-bold gradient-text">🏫 Campus Coordination</h2>
+        <p class="text-brand-300/60 mt-1">Faculty directory, rooms, contacts & notices</p>
+      </div>
+      <!-- Search -->
+      <div class="mb-6">
+        <input type="text" id="campusSearch" placeholder="🔍 Search faculty, rooms, contacts..." class="w-full md:w-96 px-5 py-3 rounded-xl text-sm">
+      </div>
+      <div class="grid lg:grid-cols-2 gap-6">
+        <!-- Faculty Directory -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">👨‍🏫 Faculty Directory</h3>
+          <div id="facultyList" class="space-y-3"><!-- JS fills --></div>
+        </div>
+        <!-- Room Finder -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">🚪 Room & Lab Finder</h3>
+          <div id="roomList" class="space-y-3"><!-- JS fills --></div>
+        </div>
+        <!-- Emergency Contacts -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">🚨 Emergency Contacts</h3>
+          <div id="emergencyContacts" class="space-y-3"><!-- JS fills --></div>
+        </div>
+        <!-- Campus Notices -->
+        <div class="glass rounded-2xl p-6">
+          <h3 class="text-lg font-bold text-brand-200 mb-4">📌 Campus Notices</h3>
+          <div id="campusNotices" class="space-y-3"><!-- JS fills --></div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALS ==================== -->
+  <!-- Add Timetable Entry Modal -->
+  <div id="timetableModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div class="glass rounded-2xl p-6 w-full max-w-md mx-4 relative">
+      <button onclick="closeModal('timetableModal')" class="absolute top-4 right-4 text-brand-300 hover:text-white text-xl">✕</button>
+      <h3 class="text-xl font-bold gradient-text mb-6">Add Class to Timetable</h3>
+      <div class="space-y-4">
+        <div><label class="text-xs text-brand-300 mb-1 block">Day</label>
+          <select id="classDay" class="w-full px-4 py-2.5 rounded-xl text-sm"><option>Mon</option><option>Tue</option><option>Wed</option><option>Thu</option><option>Fri</option><option>Sat</option></select></div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Subject</label>
+          <input type="text" id="classSubject" placeholder="e.g. Data Structures" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <div class="grid grid-cols-2 gap-3">
+          <div><label class="text-xs text-brand-300 mb-1 block">Start Time</label>
+            <input type="time" id="classStart" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+          <div><label class="text-xs text-brand-300 mb-1 block">End Time</label>
+            <input type="time" id="classEnd" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        </div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Room</label>
+          <input type="text" id="classRoom" placeholder="e.g. Room 301" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Faculty</label>
+          <input type="text" id="classFaculty" placeholder="e.g. Dr. Kumar" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <button onclick="addTimetableEntry()" class="w-full py-3 bg-gradient-to-r from-brand-500 to-purple-500 rounded-xl text-white font-semibold hover:shadow-lg transition">Add Class</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Add Assignment Modal -->
+  <div id="assignmentModal" class="fixed inset-0 z-[100] hidden items-center justify-center bg-black/60 backdrop-blur-sm">
+    <div class="glass rounded-2xl p-6 w-full max-w-md mx-4 relative">
+      <button onclick="closeModal('assignmentModal')" class="absolute top-4 right-4 text-brand-300 hover:text-white text-xl">✕</button>
+      <h3 class="text-xl font-bold gradient-text mb-6">New Assignment</h3>
+      <div class="space-y-4">
+        <div><label class="text-xs text-brand-300 mb-1 block">Title</label>
+          <input type="text" id="assignTitle" placeholder="e.g. DSA Lab Report" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Subject</label>
+          <input type="text" id="assignSubject" placeholder="e.g. Data Structures" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Due Date</label>
+          <input type="date" id="assignDue" class="w-full px-4 py-2.5 rounded-xl text-sm"></div>
+        <div><label class="text-xs text-brand-300 mb-1 block">Description</label>
+          <textarea id="assignDesc" rows="3" placeholder="Brief description..." class="w-full px-4 py-2.5 rounded-xl text-sm"></textarea></div>
+        <button onclick="addAssignment()" class="w-full py-3 bg-gradient-to-r from-brand-500 to-purple-500 rounded-xl text-white font-semibold hover:shadow-lg transition">Add Assignment</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Footer -->
+  <footer class="ml-0 md:ml-64 text-center py-6 text-brand-400/40 text-xs border-t border-brand-500/10">
+    CampusFlow © 2026 | Smart College Life Dashboard | Built with ❤️ using Tailwind CSS
+  </footer>
+
+  <!-- Data Layer (simulates MongoDB) -->
+  <script src="data.js"></script>
+  <!-- Main Application Script -->
+  <script src="script.js"></script>
+</body>
+</html>
